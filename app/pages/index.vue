@@ -253,7 +253,7 @@
     <footer
       class="flex justify-center border-t border-[rgba(232,241,244,0.06)] bg-[#02080d] px-6 pb-24 pt-6"
     >
-      <span class="text-sm text-[#9fb4bd]">© Par Achot Barseghyan</span>
+      <span class="text-sm text-[#9fb4bd]">© Par Adrien Barseghyan</span>
     </footer>
 
     <!-- Depth pill, shown while scrolling through the timeline -->
