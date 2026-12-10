@@ -84,6 +84,9 @@ export default defineEventHandler(async (event) => {
         break
       }
     }
+  }).catch((err) => {
+    console.error('[stats] write failed:', err)
+    throw err
   })
 
   return { ok: true }

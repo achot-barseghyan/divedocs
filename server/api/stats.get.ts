@@ -116,6 +116,8 @@ export default defineEventHandler(async (event) => {
     .slice(0, 20)
 
   return {
+    // Which backend holds the stats: "upstash" in production, "fs" locally
+    storage: useStorage().getMount('stats:').driver.name ?? 'unknown',
     from: keys[0] ?? null,
     to: keys.at(-1) ?? null,
     totals: {

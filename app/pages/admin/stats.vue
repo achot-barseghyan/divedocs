@@ -35,6 +35,15 @@
       </form>
 
       <template v-else>
+        <p
+          v-if="data.storage !== 'upstash'"
+          class="mb-6 rounded-xl border border-[rgba(255,143,128,0.4)] bg-[rgba(255,143,128,0.08)] px-4 py-3 text-[15px] text-[#ff8f80]"
+        >
+          Stockage « {{ data.storage }} » : les statistiques ne sont pas
+          conservées en production. Ajoutez KV_REST_API_URL et
+          KV_REST_API_TOKEN (ou UPSTASH_REDIS_REST_URL / _TOKEN) dans les
+          variables d’environnement Vercel, puis redéployez.
+        </p>
         <!-- Période -->
         <div
           class="mb-6 flex flex-wrap items-center gap-2"
@@ -353,6 +362,7 @@ interface Row {
 }
 
 interface StatsResponse {
+  storage: string
   from: string | null
   to: string | null
   totals: {

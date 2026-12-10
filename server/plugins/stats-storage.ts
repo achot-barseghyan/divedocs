@@ -9,7 +9,13 @@ export default defineNitroPlugin(async () => {
   const env = process.env
   const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL
   const token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN
-  if (!url || !token) return
+  if (!url || !token) {
+    if (env.VERCEL)
+      console.warn(
+        '[stats] No Upstash credentials (KV_REST_API_URL / KV_REST_API_TOKEN): stats will not persist'
+      )
+    return
+  }
 
   const storage = useStorage()
   await storage.unmount('stats', false)
