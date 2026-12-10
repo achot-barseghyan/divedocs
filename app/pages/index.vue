@@ -385,11 +385,12 @@ const tools = [
     desc: 'Les schémas pour comprendre la physique.',
     to: '/graphiques',
   },
-  {
-    title: 'Biologie marine',
-    desc: 'Reconnaître la faune et la flore.',
-    to: '/biologie-marine',
-  },
+  // Biologie marine désactivée (voir routeRules dans nuxt.config.ts)
+  // {
+  //   title: 'Biologie marine',
+  //   desc: 'Reconnaître la faune et la flore.',
+  //   to: '/biologie-marine',
+  // },
 ]
 
 // Replay the splash on every hover: drop the class, force a reflow, add it back.

@@ -77,7 +77,7 @@
                   v-model.number="inputDepth"
                   type="range"
                   min="6"
-                  max="40"
+                  max="65"
                   step="1"
                   class="flex-1 accent-[#7fe3d6]"
                 />
@@ -86,7 +86,7 @@
                     v-model.number="inputDepth"
                     type="number"
                     min="6"
-                    max="40"
+                    max="65"
                     class="w-20 rounded-lg border border-[rgba(232,241,244,0.12)] bg-[#05111a]/40 px-3 py-2 text-center text-white outline-none transition-colors focus:border-[rgba(127,227,214,0.6)]"
                   />
                   <span class="text-[#9fb4bd]">m</span>
@@ -99,8 +99,15 @@
                   v-if="effectiveDepth !== inputDepth"
                   class="ml-1 text-[#f5d547]"
                 >
-                  (arrondi au palier supérieur)
+                  (profondeur immédiatement supérieure)
                 </span>
+              </div>
+              <div
+                v-if="emergencyDepth"
+                class="mt-2 rounded-lg bg-[rgba(255,143,128,0.08)] px-3 py-2 text-xs text-[#ff8f80] ring-1 ring-[rgba(255,143,128,0.35)]"
+              >
+                ⚠ Plongée au-delà de 60 m interdite : table de secours
+                (dépassement accidentel). Aucune nouvelle plongée pendant 12 h.
               </div>
             </div>
 
@@ -225,14 +232,16 @@
                   <div class="text-3xl font-bold text-[#7fe3d6]">
                     {{ result.group }}
                   </div>
-                  <div class="mt-1 text-xs text-[#9fb4bd]">Groupe résiduel</div>
+                  <div class="mt-1 text-xs text-[#9fb4bd]">
+                    {{ result.group === '*' ? 'Successive interdite' : 'GPS' }}
+                  </div>
                 </div>
                 <div class="rounded-xl bg-[#0b2130] p-4 text-center">
                   <div class="text-3xl font-bold text-white">
-                    ~{{ ascentTimeNoStop }} min
+                    {{ ascentTimeNoStop }} min
                   </div>
                   <div class="mt-1 text-xs text-[#9fb4bd]">
-                    Remontée estimée
+                    DTR (durée totale de remontée)
                   </div>
                 </div>
               </div>
@@ -304,7 +313,9 @@
                   <div class="text-2xl font-bold text-[#7fe3d6]">
                     {{ result.group }}
                   </div>
-                  <div class="mt-1 text-xs text-[#9fb4bd]">Groupe</div>
+                  <div class="mt-1 text-xs text-[#9fb4bd]">
+                    {{ result.group === '*' ? 'Successive interdite' : 'GPS' }}
+                  </div>
                 </div>
                 <div class="rounded-xl bg-[#0b2130] p-3 text-center">
                   <div class="text-2xl font-bold text-white">
@@ -314,9 +325,9 @@
                 </div>
                 <div class="rounded-xl bg-[#0b2130] p-3 text-center">
                   <div class="text-2xl font-bold text-white">
-                    ~{{ totalAscentTime }}&thinsp;min
+                    {{ totalAscentTime }}&thinsp;min
                   </div>
-                  <div class="mt-1 text-xs text-[#9fb4bd]">Remontée totale</div>
+                  <div class="mt-1 text-xs text-[#9fb4bd]">DTR</div>
                 </div>
               </div>
             </div>
@@ -502,7 +513,7 @@
                 name="mdi:arrow-up-circle"
                 class="shrink-0 text-[#7fe3d6]"
               />
-              Vitesse de remontée : 15 m/min maximum
+              Remontée : 15 à 17 m/min, 6 m/min entre paliers
             </li>
             <li class="flex items-center gap-2">
               <Icon name="mdi:clock-outline" class="shrink-0 text-[#7fe3d6]" />
@@ -568,9 +579,11 @@
                   Durée fond
                 </th>
                 <th
+                  v-for="d in [15, 12, 9]"
+                  :key="d"
                   class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-[#ff8f80]"
                 >
-                  9 m
+                  {{ d }} m
                 </th>
                 <th
                   class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-[#ff8f80]"
@@ -585,7 +598,12 @@
                 <th
                   class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-[#7fe3d6]"
                 >
-                  Groupe
+                  DTR
+                </th>
+                <th
+                  class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-[#7fe3d6]"
+                >
+                  GPS
                 </th>
               </tr>
             </thead>
@@ -620,6 +638,12 @@
                     "
                   >
                     {{ depthData.depth }} m
+                    <div
+                      v-if="depthData.depth > 60"
+                      class="text-[10px] font-normal text-[#ff8f80]"
+                    >
+                      secours
+                    </div>
                   </td>
                   <td class="px-4 py-2.5 text-[#d4e2e7]">
                     {{ formatDuration(entry.time) }}
@@ -630,12 +654,16 @@
                       (LSP)
                     </span>
                   </td>
-                  <td class="px-4 py-2.5 text-center">
+                  <td
+                    v-for="d in [15, 12, 9]"
+                    :key="d"
+                    class="px-4 py-2.5 text-center"
+                  >
                     <span
-                      v-if="getStop(entry, 9) !== null"
+                      v-if="getStop(entry, d) !== null"
                       class="font-medium text-[#ff8f80]"
                     >
-                      {{ getStop(entry, 9) }}'
+                      {{ getStop(entry, d) }}'
                     </span>
                     <span v-else class="text-[#4b6470]">—</span>
                   </td>
@@ -659,6 +687,9 @@
                       ✓
                     </span>
                   </td>
+                  <td class="px-4 py-2.5 text-center text-[#d4e2e7]">
+                    {{ entry.dtr }}'
+                  </td>
                   <td class="px-4 py-2.5 text-center">
                     <span
                       class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[rgba(127,227,214,0.15)] text-xs font-bold text-[#7fe3d6]"
@@ -673,9 +704,10 @@
         </div>
 
         <p class="text-center text-xs text-[#7f97a2]">
-          Tables MN90 — Marine Nationale 1990. Vitesse de remontée : 15 m/min.
-          Palier de sécurité 3 min à 3 m recommandé dans tous les cas. Durées en
-          minutes.
+          Tables FFESSM établies à partir des tables MN90 (Editions GAP, 2005).
+          Remontée 15 à 17 m/min jusqu'au 1er palier, 6 m/min ensuite. DTR =
+          durée totale de remontée. GPS = groupe de plongée successive (* =
+          successive interdite). 62 et 65 m : tables de secours uniquement.
         </p>
       </div>
 
@@ -699,7 +731,7 @@
                 entre
                 <strong class="text-white">15 min et 12 heures</strong>
                 . Une majoration est ajoutée à la durée de fond de la 2ème
-                plongée selon le groupe résiduel d'azote.
+                plongée selon l'azote résiduel, calculé à partir du GPS de la 1ère plongée et de l'intervalle de surface. Le GPS, lui, ne change pas pendant l'intervalle.
               </p>
             </div>
           </div>
@@ -729,7 +761,7 @@
                     v-model.number="succDive1Depth"
                     type="number"
                     min="6"
-                    max="40"
+                    max="60"
                     class="w-full rounded-lg border border-[rgba(232,241,244,0.12)] bg-[#05111a]/40 px-3 py-2 text-white outline-none transition-colors focus:border-[rgba(127,227,214,0.6)]"
                   />
                   <span class="shrink-0 text-[#9fb4bd]">m</span>
@@ -753,7 +785,7 @@
               <div v-if="succDive1Result" class="rounded-xl bg-[#0b2130] p-3">
                 <div class="mb-2 text-xs text-[#9fb4bd]">Résultat :</div>
                 <div class="mb-1 flex items-center justify-between">
-                  <span class="text-sm text-[#d4e2e7]">Groupe résiduel</span>
+                  <span class="text-sm text-[#d4e2e7]">GPS</span>
                   <span class="text-2xl font-bold text-[#7fe3d6]">
                     {{ succDive1Result.group }}
                   </span>
@@ -816,14 +848,28 @@
               </div>
 
               <div
-                v-if="surfaceInterval >= 720"
+                v-if="isConsecutive"
+                class="rounded-xl bg-[rgba(245,213,71,0.06)] p-3 ring-1 ring-[rgba(245,213,71,0.3)]"
+              >
+                <div class="text-sm font-semibold text-[#f5d547]">
+                  Plongée consécutive
+                </div>
+                <div class="mt-1 text-xs text-[#9fb4bd]">
+                  Intervalle &lt; 15 min : une seule plongée. Entrer dans la table
+                  avec la somme des durées et la profondeur maximale des deux
+                  plongées.
+                </div>
+              </div>
+
+              <div
+                v-else-if="isIsolated"
                 class="rounded-xl bg-[rgba(127,227,214,0.07)] p-3"
               >
                 <div
                   class="flex items-center gap-2 text-sm font-semibold text-[#7fe3d6]"
                 >
                   <Icon name="mdi:check-circle" />
-                  Plongée indépendante
+                  Plongée isolée
                 </div>
                 <div class="mt-1 text-xs text-[#9fb4bd]">
                   Intervalle ≥ 12 h : aucune majoration
@@ -831,32 +877,42 @@
               </div>
 
               <div
+                v-else-if="successiveForbidden"
+                class="rounded-xl bg-[rgba(255,143,128,0.08)] p-3 text-xs text-[#ff8f80] ring-1 ring-[rgba(255,143,128,0.35)]"
+              >
+                1ère plongée sans groupe (*) ou au-delà de 60 m : plongée
+                successive interdite.
+              </div>
+
+              <div
                 v-else-if="succDive1Result"
                 class="rounded-xl bg-white/[0.04] p-3"
               >
                 <div class="mb-2 text-xs text-[#9fb4bd]">
-                  Groupe résiduel après {{ formatDuration(surfaceInterval) }} :
+                  Tableau I — azote résiduel après
+                  {{ formatDuration(surfaceInterval) }} :
                 </div>
                 <div class="flex items-center justify-between">
                   <span class="text-sm text-[#9fb4bd]">
-                    {{ succDive1Result.group }}
-                    <span v-if="residualGroup !== succDive1Result.group">
-                      →
-                    </span>
+                    Groupe {{ succDive1Result.group }} →
                   </span>
                   <span class="text-3xl font-bold text-white">
-                    {{ residualGroup }}
+                    {{
+                      residualNitrogen === null
+                        ? 'négligeable'
+                        : formatN2(residualNitrogen)
+                    }}
                   </span>
                 </div>
               </div>
 
               <div class="rounded-xl bg-[#0b2130] p-3 text-xs text-[#9fb4bd]">
-                <p class="mb-1 font-medium text-[#d4e2e7]">
-                  Réduction du groupe par paliers :
+                <p class="mb-1 font-medium text-[#d4e2e7]">Règles de lecture :</p>
+                <p>Intervalle non tabulé → valeur immédiatement inférieure.</p>
+                <p>
+                  Azote ou profondeur non tabulés (Tableau II) → valeur
+                  immédiatement supérieure.
                 </p>
-                <p>H→G : 15 min · G→F : 15 min · F→E : 20 min</p>
-                <p>E→D : 25 min · D→C : 35 min · C→B : 45 min</p>
-                <p>B→A : 1 h · A→libre : 12 h</p>
               </div>
             </div>
           </div>
@@ -884,7 +940,7 @@
                     v-model.number="succDive2Depth"
                     type="number"
                     min="6"
-                    max="40"
+                    max="60"
                     class="w-full rounded-lg border border-[rgba(232,241,244,0.12)] bg-[#05111a]/40 px-3 py-2 text-white outline-none transition-colors focus:border-[rgba(127,227,214,0.6)]"
                   />
                   <span class="shrink-0 text-[#9fb4bd]">m</span>
@@ -907,14 +963,16 @@
               </div>
 
               <div
-                v-if="surfaceInterval < 720 && residualGroup && succDive2Result"
+                v-if="
+                  !isIsolated && !isConsecutive && succDive2Result
+                "
                 class="space-y-2"
               >
                 <div
                   class="rounded-xl bg-[rgba(245,213,71,0.06)] p-3 ring-1 ring-[rgba(245,213,71,0.3)]"
                 >
                   <div class="mb-2 text-xs text-[#9fb4bd]">
-                    Majoration azote résiduel :
+                    Majoration (Tableau II, {{ majorationDepth }} m) :
                   </div>
                   <div class="flex items-center justify-between">
                     <span class="text-sm text-[#d4e2e7]">
@@ -949,7 +1007,7 @@
                   <div
                     class="flex justify-between border-t border-slate-600 pt-1.5 text-sm"
                   >
-                    <span class="text-[#9fb4bd]">Groupe résiduel</span>
+                    <span class="text-[#9fb4bd]">GPS</span>
                     <span class="font-bold text-[#7fe3d6]">
                       {{ succDive2Result.group }}
                     </span>
@@ -958,10 +1016,10 @@
               </div>
 
               <div
-                v-else-if="surfaceInterval >= 720 && succDive2ResultSimple"
+                v-else-if="isIsolated && succDive2ResultSimple"
                 class="space-y-1.5 rounded-xl bg-[#0b2130] p-3"
               >
-                <div class="text-xs text-[#9fb4bd]">Plongée indépendante :</div>
+                <div class="text-xs text-[#9fb4bd]">Plongée isolée :</div>
                 <div v-if="succDive2ResultSimple.stops.length > 0">
                   <div
                     v-for="stop in succDive2ResultSimple.stops"
@@ -982,7 +1040,7 @@
                 <div
                   class="flex justify-between border-t border-slate-600 pt-1.5 text-sm"
                 >
-                  <span class="text-[#9fb4bd]">Groupe résiduel</span>
+                  <span class="text-[#9fb4bd]">GPS</span>
                   <span class="font-bold text-[#7fe3d6]">
                     {{ succDive2ResultSimple.group }}
                   </span>
@@ -998,273 +1056,23 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import {
+  mn90Table,
+  MAX_DEPTH,
+  getResidualNitrogen,
+  getMajoration,
+  getTableau2Depth,
+  type Stop,
+  type TableEntry,
+  type DepthData,
+} from '~/data/tablesMN90'
 
 definePageMeta({ breadcrumb: 'Tables MN90' })
-
-interface Stop {
-  depth: number
-  time: number
-}
-
-interface TableEntry {
-  time: number
-  stops: Stop[]
-  group: string
-}
-
-interface DepthData {
-  depth: number
-  noStopLimit: number
-  entries: TableEntry[]
-}
 
 interface DiveResult {
   stops: Stop[]
   group: string
   entry: TableEntry
-}
-
-const mn90Table: DepthData[] = [
-  {
-    depth: 12,
-    noStopLimit: 135,
-    entries: [
-      { time: 135, stops: [], group: 'A' },
-      { time: 165, stops: [{ depth: 3, time: 5 }], group: 'B' },
-      { time: 210, stops: [{ depth: 3, time: 15 }], group: 'C' },
-      { time: 255, stops: [{ depth: 3, time: 30 }], group: 'D' },
-      { time: 300, stops: [{ depth: 3, time: 45 }], group: 'E' },
-    ],
-  },
-  {
-    depth: 15,
-    noStopLimit: 75,
-    entries: [
-      { time: 75, stops: [], group: 'B' },
-      { time: 90, stops: [{ depth: 3, time: 5 }], group: 'C' },
-      { time: 120, stops: [{ depth: 3, time: 20 }], group: 'D' },
-      { time: 150, stops: [{ depth: 3, time: 35 }], group: 'E' },
-      { time: 180, stops: [{ depth: 3, time: 50 }], group: 'F' },
-    ],
-  },
-  {
-    depth: 18,
-    noStopLimit: 50,
-    entries: [
-      { time: 50, stops: [], group: 'C' },
-      { time: 60, stops: [{ depth: 3, time: 8 }], group: 'D' },
-      { time: 75, stops: [{ depth: 3, time: 18 }], group: 'D' },
-      { time: 90, stops: [{ depth: 3, time: 28 }], group: 'E' },
-      { time: 110, stops: [{ depth: 3, time: 43 }], group: 'F' },
-    ],
-  },
-  {
-    depth: 20,
-    noStopLimit: 40,
-    entries: [
-      { time: 40, stops: [], group: 'C' },
-      { time: 50, stops: [{ depth: 3, time: 9 }], group: 'D' },
-      { time: 60, stops: [{ depth: 3, time: 14 }], group: 'E' },
-      { time: 75, stops: [{ depth: 3, time: 24 }], group: 'E' },
-      { time: 90, stops: [{ depth: 3, time: 35 }], group: 'F' },
-      { time: 120, stops: [{ depth: 3, time: 55 }], group: 'F' },
-    ],
-  },
-  {
-    depth: 22,
-    noStopLimit: 30,
-    entries: [
-      { time: 30, stops: [], group: 'C' },
-      { time: 40, stops: [{ depth: 3, time: 9 }], group: 'D' },
-      { time: 50, stops: [{ depth: 3, time: 19 }], group: 'E' },
-      { time: 60, stops: [{ depth: 3, time: 29 }], group: 'E' },
-      { time: 75, stops: [{ depth: 3, time: 44 }], group: 'F' },
-    ],
-  },
-  {
-    depth: 25,
-    noStopLimit: 20,
-    entries: [
-      { time: 20, stops: [], group: 'C' },
-      { time: 25, stops: [{ depth: 3, time: 4 }], group: 'D' },
-      { time: 30, stops: [{ depth: 3, time: 9 }], group: 'D' },
-      { time: 40, stops: [{ depth: 3, time: 19 }], group: 'E' },
-      { time: 50, stops: [{ depth: 3, time: 34 }], group: 'F' },
-      { time: 60, stops: [{ depth: 3, time: 49 }], group: 'F' },
-    ],
-  },
-  {
-    depth: 28,
-    noStopLimit: 15,
-    entries: [
-      { time: 15, stops: [], group: 'C' },
-      { time: 20, stops: [{ depth: 3, time: 10 }], group: 'D' },
-      { time: 25, stops: [{ depth: 3, time: 20 }], group: 'D' },
-      { time: 30, stops: [{ depth: 3, time: 30 }], group: 'E' },
-      { time: 40, stops: [{ depth: 3, time: 50 }], group: 'F' },
-    ],
-  },
-  {
-    depth: 30,
-    noStopLimit: 12,
-    entries: [
-      { time: 12, stops: [], group: 'C' },
-      { time: 15, stops: [{ depth: 3, time: 5 }], group: 'D' },
-      { time: 20, stops: [{ depth: 3, time: 15 }], group: 'D' },
-      { time: 25, stops: [{ depth: 3, time: 25 }], group: 'E' },
-      { time: 30, stops: [{ depth: 3, time: 35 }], group: 'E' },
-      {
-        time: 40,
-        stops: [
-          { depth: 6, time: 5 },
-          { depth: 3, time: 50 },
-        ],
-        group: 'F',
-      },
-    ],
-  },
-  {
-    depth: 35,
-    noStopLimit: 8,
-    entries: [
-      { time: 8, stops: [], group: 'C' },
-      { time: 10, stops: [{ depth: 3, time: 5 }], group: 'D' },
-      { time: 15, stops: [{ depth: 3, time: 15 }], group: 'D' },
-      {
-        time: 20,
-        stops: [
-          { depth: 6, time: 5 },
-          { depth: 3, time: 25 },
-        ],
-        group: 'E',
-      },
-      {
-        time: 25,
-        stops: [
-          { depth: 6, time: 10 },
-          { depth: 3, time: 40 },
-        ],
-        group: 'E',
-      },
-      {
-        time: 30,
-        stops: [
-          { depth: 9, time: 5 },
-          { depth: 6, time: 15 },
-          { depth: 3, time: 55 },
-        ],
-        group: 'F',
-      },
-    ],
-  },
-  {
-    depth: 40,
-    noStopLimit: 5,
-    entries: [
-      { time: 5, stops: [], group: 'C' },
-      { time: 10, stops: [{ depth: 3, time: 10 }], group: 'D' },
-      {
-        time: 15,
-        stops: [
-          { depth: 6, time: 5 },
-          { depth: 3, time: 20 },
-        ],
-        group: 'D',
-      },
-      {
-        time: 20,
-        stops: [
-          { depth: 6, time: 10 },
-          { depth: 3, time: 35 },
-        ],
-        group: 'E',
-      },
-      {
-        time: 25,
-        stops: [
-          { depth: 9, time: 5 },
-          { depth: 6, time: 15 },
-          { depth: 3, time: 50 },
-        ],
-        group: 'E',
-      },
-    ],
-  },
-]
-
-const majorationTable: Record<string, Record<number, number>> = {
-  A: {
-    12: 5,
-    15: 8,
-    18: 10,
-    20: 10,
-    22: 12,
-    25: 15,
-    28: 15,
-    30: 18,
-    35: 20,
-    40: 22,
-  },
-  B: {
-    12: 10,
-    15: 15,
-    18: 18,
-    20: 20,
-    22: 22,
-    25: 25,
-    28: 28,
-    30: 30,
-    35: 32,
-    40: 35,
-  },
-  C: {
-    12: 18,
-    15: 22,
-    18: 28,
-    20: 30,
-    22: 33,
-    25: 37,
-    28: 40,
-    30: 43,
-    35: 48,
-    40: 52,
-  },
-  D: {
-    12: 28,
-    15: 33,
-    18: 40,
-    20: 44,
-    22: 48,
-    25: 53,
-    28: 58,
-    30: 62,
-    35: 68,
-    40: 74,
-  },
-  E: {
-    12: 40,
-    15: 48,
-    18: 57,
-    20: 63,
-    22: 68,
-    25: 75,
-    28: 82,
-    30: 87,
-    35: 95,
-    40: 103,
-  },
-  F: {
-    12: 55,
-    15: 65,
-    18: 77,
-    20: 84,
-    22: 91,
-    25: 100,
-    28: 109,
-    30: 115,
-    35: 126,
-    40: 136,
-  },
 }
 
 const tableDepths = mn90Table.map((d) => d.depth)
@@ -1280,27 +1088,12 @@ const getDepthData = (depth: number): DepthData | undefined =>
   mn90Table.find((d) => d.depth === getEffectiveDepth(depth))
 
 const calculateDive = (depth: number, time: number): DiveResult | null => {
+  if (depth > tableDepths.at(-1)!) return null
   const depthData = getDepthData(depth)
   if (!depthData) return null
   const entry = depthData.entries.find((e) => time <= e.time)
   if (!entry) return null
   return { stops: entry.stops, group: entry.group, entry }
-}
-
-const getSurfaceIntervalGroup = (
-  initialGroup: string,
-  intervalMinutes: number
-): string => {
-  const groups = ['H', 'G', 'F', 'E', 'D', 'C', 'B', 'A']
-  const reductionTimes = [15, 15, 20, 25, 35, 45, 60, 120]
-  let idx = groups.indexOf(initialGroup)
-  if (idx === -1) return initialGroup
-  let remaining = intervalMinutes
-  while (idx < groups.length - 1 && remaining >= reductionTimes[idx]) {
-    remaining -= reductionTimes[idx]
-    idx++
-  }
-  return groups[idx]
 }
 
 const tabs = [
@@ -1317,7 +1110,7 @@ const tabs = [
   },
 ]
 
-const quickDepths = [12, 15, 18, 20, 25, 30, 35, 40]
+const quickDepths = [12, 15, 20, 25, 30, 40, 50, 60]
 const activeTab = ref<'calculator' | 'table' | 'successive'>('table')
 
 const inputDepth = ref(20)
@@ -1344,21 +1137,10 @@ const result = computed<DiveResult | null>(() => {
 const totalDecoTime = computed(
   () => result.value?.stops.reduce((s, stop) => s + stop.time, 0) ?? 0
 )
-const ascentTimeNoStop = computed(
-  () => Math.ceil(effectiveDepth.value / 15) + 3
-)
-
-const totalAscentTime = computed(() => {
-  const stops = result.value?.stops ?? []
-  if (stops.length === 0) return ascentTimeNoStop.value
-  const deepestStop = stops[0].depth
-  const ascentToFirst = Math.ceil((effectiveDepth.value - deepestStop) / 15)
-  const transitsBetweenStops = Math.max(0, stops.length - 1)
-  const finalAscent = Math.ceil((stops.at(-1)?.depth ?? 0) / 15) + 3
-  return (
-    ascentToFirst + totalDecoTime.value + transitsBetweenStops + finalAscent
-  )
-})
+// DTR lue directement dans la table (convention FFESSM : 15 m/min puis 6 m/min)
+const ascentTimeNoStop = computed(() => result.value?.entry.dtr ?? 0)
+const totalAscentTime = computed(() => result.value?.entry.dtr ?? 0)
+const emergencyDepth = computed(() => effectiveDepth.value > MAX_DEPTH)
 
 const PAD_LEFT = 45
 const PAD_TOP = 15
@@ -1472,32 +1254,36 @@ const succDive1Result = computed<DiveResult | null>(() =>
   calculateDive(succDive1Depth.value, succDive1Time.value)
 )
 
-const residualGroup = computed<string | null>(() => {
-  if (!succDive1Result.value || surfaceInterval.value >= 720) return null
-  return getSurfaceIntervalGroup(
-    succDive1Result.value.group,
-    surfaceInterval.value
-  )
+const isConsecutive = computed(() => surfaceInterval.value < 15)
+const isIsolated = computed(() => surfaceInterval.value >= 720)
+const successiveForbidden = computed(
+  () =>
+    !isIsolated.value &&
+    (succDive1Result.value?.group === '*' ||
+      getEffectiveDepth(succDive1Depth.value) > MAX_DEPTH)
+)
+
+// Tableau I : azote résiduel (null = négligeable)
+const residualNitrogen = computed<number | null>(() => {
+  if (!succDive1Result.value || isConsecutive.value || isIsolated.value)
+    return null
+  return getResidualNitrogen(succDive1Result.value.group, surfaceInterval.value)
 })
 
-const majoration = computed<number>(() => {
-  if (!residualGroup.value) return 0
-  const effectiveD = getEffectiveDepth(succDive2Depth.value)
-  const row = majorationTable[residualGroup.value]
-  if (!row) return 0
-  const depths = Object.keys(row)
-    .map(Number)
-    .sort((a, b) => a - b)
-  for (const d of depths) {
-    if (effectiveD <= d) return row[d]
-  }
-  return row[depths.at(-1)!] ?? 0
-})
+// Tableau II : majoration
+const majorationDepth = computed(() => getTableau2Depth(succDive2Depth.value))
+const majoration = computed<number>(() =>
+  residualNitrogen.value === null
+    ? 0
+    : getMajoration(residualNitrogen.value, succDive2Depth.value)
+)
 
 const succDive2Result = computed<DiveResult | null>(() => {
-  if (!succDive1Result.value || !residualGroup.value) return null
+  if (!succDive1Result.value || successiveForbidden.value) return null
   return calculateDive(
-    succDive2Depth.value,
+    residualNitrogen.value === null
+      ? succDive2Depth.value
+      : majorationDepth.value,
     succDive2Time.value + majoration.value
   )
 })
@@ -1505,6 +1291,8 @@ const succDive2Result = computed<DiveResult | null>(() => {
 const succDive2ResultSimple = computed<DiveResult | null>(() =>
   calculateDive(succDive2Depth.value, succDive2Time.value)
 )
+
+const formatN2 = (n: number) => n.toFixed(2).replace('.', ',')
 
 useHead({
   title: 'Tables MN90 & FFESSM — Calcul de paliers',

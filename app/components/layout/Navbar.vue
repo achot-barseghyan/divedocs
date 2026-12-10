@@ -199,7 +199,8 @@ const levels = [
 ]
 
 const items = [
-  { name: 'Biologie Marine', link: '/biologie-marine' },
+  // Biologie marine désactivée (voir routeRules dans nuxt.config.ts)
+  // { name: 'Biologie Marine', link: '/biologie-marine' },
   { name: 'Préparation sortie', link: '/preparation-sortie' },
   { name: 'Tables MN90', link: '/tables' },
   { name: 'Graphiques', link: '/graphiques' },

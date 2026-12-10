@@ -31,9 +31,8 @@ export default defineNuxtConfig({
   },
 
   // Anonymous usage stats (server/utils/stats.ts). The "fs" driver writes
-  // JSON files to .data/stats: fine on a server with a persistent disk. On a
-  // serverless host, switch to its storage (Vercel KV, Netlify Blobs,
-  // Cloudflare KV...): https://nitro.build/guide/storage
+  // JSON files to .data/stats (local dev). In production on Vercel,
+  // server/plugins/stats-storage.ts replaces it with Upstash Redis.
   nitro: {
     storage: {
       stats: { driver: 'fs', base: './.data/stats' },
@@ -42,6 +41,9 @@ export default defineNuxtConfig({
 
   routeRules: {
     '/admin/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    // Biologie marine désactivée : retirer ces deux lignes pour la réactiver
+    '/biologie-marine': { redirect: '/' },
+    '/biologie-marine/**': { redirect: '/' },
   },
 
   primevue: {
