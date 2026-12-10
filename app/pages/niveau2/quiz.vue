@@ -472,6 +472,7 @@ interface Prefs {
   themes: ThemeId[]
   mode: Mode
   count: number // 0 = toutes
+  known?: ThemeId[] // thèmes existants lors de l'enregistrement
 }
 
 interface Result {
@@ -548,15 +549,22 @@ const prefs = ref<Prefs>({ themes: [...allThemeIds], mode: 'qcm', count: 10 })
 onMounted(() => {
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null')
-    if (saved && Array.isArray(saved.themes))
-      prefs.value = { ...prefs.value, ...saved }
+    if (saved && Array.isArray(saved.themes)) {
+      // Themes added since the last visit are selected; unknown ids are dropped
+      const known: string[] = Array.isArray(saved.known) ? saved.known : ['phy', 'reg']
+      const added = allThemeIds.filter((id) => !known.includes(id))
+      const themes = [...saved.themes, ...added].filter((id) =>
+        allThemeIds.includes(id)
+      )
+      prefs.value = { ...prefs.value, ...saved, themes, known: [...allThemeIds] }
+    }
   } catch {
     // Storage unavailable: keep defaults
   }
 })
 
 const setPref = (patch: Partial<Prefs>) => {
-  prefs.value = { ...prefs.value, ...patch }
+  prefs.value = { ...prefs.value, ...patch, known: [...allThemeIds] }
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs.value))
   } catch {
